@@ -7,7 +7,15 @@ public class CatalogDbContextFactory : IDesignTimeDbContextFactory<CatalogDbCont
 {
     public CatalogDbContext CreateDbContext(string[] args)
     {
-        var connectionString = "Host=localhost;Port=5432;Database=catalogdb;Username=admin;Password=admin123";
+        var connectionString =
+            Environment.GetEnvironmentVariable("ConnectionStrings__CatalogDatabase") ??
+            Environment.GetEnvironmentVariable("CATALOG_DB_CONNECTION_STRING");
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "No Catalog database connection string configured for design-time. Set ConnectionStrings__CatalogDatabase or CATALOG_DB_CONNECTION_STRING.");
+        }
         
         var optionsBuilder = new DbContextOptionsBuilder<CatalogDbContext>();
         optionsBuilder.UseNpgsql(connectionString);

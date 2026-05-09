@@ -1,3 +1,5 @@
+using CatalogAPI.Application.Abstractions;
+using CatalogAPI.Application.BackgroundJobs;
 using CatalogAPI.Domain.Entities;
 using CatalogAPI.Domain.Interfaces;
 using MassTransit;
@@ -87,33 +89,45 @@ public class OutboxProcessorService : BackgroundService
                     continue;
                 }
 
-                // Publish to MassTransit/RabbitMQ
-                // Use reflection to call Publish<T> with the correct type
-                var publishMethod = typeof(IPublishEndpoint).GetMethods()
-                    .FirstOrDefault(m => m.Name == "Publish" && 
-                                        m.IsGenericMethod &&
-                                        m.GetParameters().Length == 2 &&
-                                        m.GetParameters()[1].ParameterType == typeof(CancellationToken));
-                
-                if (publishMethod != null)
+                if (eventObject is SyncGameReadModelMessage syncMessage)
                 {
-                    var genericMethod = publishMethod.MakeGenericMethod(eventType);
-                    await (Task)genericMethod.Invoke(publishEndpoint, new[] { eventObject, cancellationToken })!;
-                    
-                    if (eventObject is OrderPlacedEvent orderPlacedEvent)
-                    {
-                        _logger.LogInformation(
-                            "[CatalogAPI] Published OrderPlacedEvent. OrderId: {OrderId}, GameId: {GameId}, UserId: {UserId}",
-                            orderPlacedEvent.OrderId, orderPlacedEvent.GameId, orderPlacedEvent.UserId);
-                    }
-                    else
-                    {
-                        _logger.LogDebug("Published message of type {EventType}", message.EventType);
-                    }
+                    var projectionSyncService = scope.ServiceProvider.GetRequiredService<IGameProjectionSyncService>();
+                    await projectionSyncService.SyncAsync(syncMessage, cancellationToken);
+                }
+                else if (eventObject is DeleteGameReadModelMessage deleteMessage)
+                {
+                    var projectionSyncService = scope.ServiceProvider.GetRequiredService<IGameProjectionSyncService>();
+                    await projectionSyncService.DeleteAsync(deleteMessage.GameId, cancellationToken);
                 }
                 else
                 {
-                    _logger.LogWarning("Could not publish message of type {EventType}", message.EventType);
+                    // Publish to MassTransit/RabbitMQ
+                    var publishMethod = typeof(IPublishEndpoint).GetMethods()
+                        .FirstOrDefault(m => m.Name == "Publish" &&
+                                            m.IsGenericMethod &&
+                                            m.GetParameters().Length == 2 &&
+                                            m.GetParameters()[1].ParameterType == typeof(CancellationToken));
+
+                    if (publishMethod != null)
+                    {
+                        var genericMethod = publishMethod.MakeGenericMethod(eventType);
+                        await (Task)genericMethod.Invoke(publishEndpoint, new[] { eventObject, cancellationToken })!;
+
+                        if (eventObject is OrderPlacedEvent orderPlacedEvent)
+                        {
+                            _logger.LogInformation(
+                                "[CatalogAPI] Published OrderPlacedEvent. OrderId: {OrderId}, GameId: {GameId}, UserId: {UserId}",
+                                orderPlacedEvent.OrderId, orderPlacedEvent.GameId, orderPlacedEvent.UserId);
+                        }
+                        else
+                        {
+                            _logger.LogDebug("Published message of type {EventType}", message.EventType);
+                        }
+                    }
+                    else
+                    {
+                        _logger.LogWarning("Could not publish message of type {EventType}", message.EventType);
+                    }
                 }
 
                 // Mark as processed

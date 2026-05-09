@@ -70,8 +70,8 @@ public static class ApiServiceExtensions
         var connectionString = configuration.GetConnectionString("CatalogDatabase");
         var rabbitMqHost = configuration["RabbitMQ:Host"] ?? "localhost";
         var rabbitMqPort = configuration["RabbitMQ:Port"] ?? "5672";
-        var rabbitMqUsername = configuration["RabbitMQ:Username"] ?? "guest";
-        var rabbitMqPassword = configuration["RabbitMQ:Password"] ?? "guest";
+        var rabbitMqUsername = configuration["RabbitMQ:Username"] ?? string.Empty;
+        var rabbitMqPassword = configuration["RabbitMQ:Password"] ?? string.Empty;
 
         services.AddHealthChecks()
             .AddNpgSql(connectionString!, name: "postgresql")

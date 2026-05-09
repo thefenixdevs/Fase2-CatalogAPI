@@ -21,8 +21,17 @@ public class CatalogDbContext : DbContext
   {
     if (!optionsBuilder.IsConfigured)
     {
-      // Design-time configuration
-      optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=catalogdb;Username=admin;Password=admin123");
+      var connectionString =
+        Environment.GetEnvironmentVariable("ConnectionStrings__CatalogDatabase") ??
+        Environment.GetEnvironmentVariable("CATALOG_DB_CONNECTION_STRING");
+
+      if (string.IsNullOrWhiteSpace(connectionString))
+      {
+        throw new InvalidOperationException(
+          "No Catalog database connection string configured for design-time. Set ConnectionStrings__CatalogDatabase or CATALOG_DB_CONNECTION_STRING.");
+      }
+
+      optionsBuilder.UseNpgsql(connectionString);
     }
   }
 

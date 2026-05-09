@@ -40,8 +40,8 @@ try
         {
             var rabbitMqHost = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
             var rabbitMqPort = ushort.Parse(builder.Configuration["RabbitMQ:Port"] ?? "5672");
-            var rabbitMqUsername = builder.Configuration["RabbitMQ:Username"] ?? "guest";
-            var rabbitMqPassword = builder.Configuration["RabbitMQ:Password"] ?? "guest";
+            var rabbitMqUsername = builder.Configuration["RabbitMQ:Username"] ?? string.Empty;
+            var rabbitMqPassword = builder.Configuration["RabbitMQ:Password"] ?? string.Empty;
             var rabbitMqVirtualHost = builder.Configuration["RabbitMQ:VirtualHost"] ?? "/";
 
             cfg.Host(rabbitMqHost, rabbitMqPort, rabbitMqVirtualHost, h =>

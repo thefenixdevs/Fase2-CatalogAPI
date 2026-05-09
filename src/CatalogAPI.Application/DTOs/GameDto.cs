@@ -10,4 +10,6 @@ public class GameDto
   public string ImageUrl { get; set; } = string.Empty;
   public string Developer { get; set; } = string.Empty;
   public DateTimeOffset ReleaseDate { get; set; }
+  public List<string> Tags { get; set; } = [];
+  public Dictionary<string, string> Metadata { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }

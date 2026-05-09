@@ -6,6 +6,8 @@ public interface IGameRepository
 {
     Task<List<Game>> GetAllAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default);
     Task<int> GetTotalCountAsync(CancellationToken cancellationToken = default);
+    Task<List<Game>> SearchAsync(string searchTerm, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+    Task<int> SearchTotalCountAsync(string searchTerm, CancellationToken cancellationToken = default);
     Task<Game?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<Game?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default);
     Task<Game> AddAsync(Game game, CancellationToken cancellationToken = default);

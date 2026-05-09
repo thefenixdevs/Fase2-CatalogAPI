@@ -9,4 +9,6 @@ public class CreateGameDto
   public string? ImageUrl { get; set; }
   public string Developer { get; set; } = string.Empty;
   public DateTimeOffset ReleaseDate { get; set; }
+  public List<string>? Tags { get; set; }
+  public Dictionary<string, string>? Metadata { get; set; }
 }

@@ -3,6 +3,7 @@ using CatalogAPI.Application.DTOs;
 using CatalogAPI.Application.UseCases.Games.CreateGame;
 using CatalogAPI.Application.UseCases.Games.DeleteGame;
 using CatalogAPI.Application.UseCases.Games.GetGames;
+using CatalogAPI.Application.UseCases.Games.SearchGames;
 using CatalogAPI.Application.UseCases.Games.UpdateGame;
 using CatalogAPI.Domain.Exceptions;
 using Mediator;
@@ -36,6 +37,27 @@ public class GamesController : ControllerBase
     {
         var query = new GetGamesQuery(page, pageSize);
         var result = await _mediator.Send(query, cancellationToken);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Search games using fuzzy search and relevance ordering
+    /// </summary>
+    [HttpGet("search")]
+    [ProducesResponseType(typeof(PaginatedResultDto<GameDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PaginatedResultDto<GameDto>>> SearchGames(
+        [FromQuery(Name = "q")] string query = "",
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return BadRequest(new { message = "Search query cannot be empty." });
+        }
+
+        var result = await _mediator.Send(new SearchGamesQuery(query, page, pageSize), cancellationToken);
         return Ok(result);
     }
 

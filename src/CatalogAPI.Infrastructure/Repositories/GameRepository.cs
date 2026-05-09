@@ -29,6 +29,40 @@ public class GameRepository : IGameRepository
         return await _context.Games.CountAsync(cancellationToken);
     }
 
+    public async Task<List<Game>> SearchAsync(
+        string searchTerm,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedSearch = $"%{searchTerm.Trim()}%";
+
+        return await _context.Games
+            .Where(g =>
+                EF.Functions.ILike(g.Name, normalizedSearch) ||
+                EF.Functions.ILike(g.Description, normalizedSearch) ||
+                EF.Functions.ILike(g.Genre, normalizedSearch) ||
+                EF.Functions.ILike(g.Developer, normalizedSearch))
+            .OrderBy(g => g.Name)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<int> SearchTotalCountAsync(string searchTerm, CancellationToken cancellationToken = default)
+    {
+        var normalizedSearch = $"%{searchTerm.Trim()}%";
+
+        return await _context.Games.CountAsync(
+            g =>
+                EF.Functions.ILike(g.Name, normalizedSearch) ||
+                EF.Functions.ILike(g.Description, normalizedSearch) ||
+                EF.Functions.ILike(g.Genre, normalizedSearch) ||
+                EF.Functions.ILike(g.Developer, normalizedSearch),
+            cancellationToken);
+    }
+
     public async Task<Game?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await _context.Games

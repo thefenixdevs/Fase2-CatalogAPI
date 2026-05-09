@@ -1,3 +1,5 @@
+using CatalogAPI.Application.Abstractions;
+using CatalogAPI.Application.BackgroundJobs;
 using CatalogAPI.Application.DTOs;
 using CatalogAPI.Domain.Exceptions;
 using CatalogAPI.Domain.Interfaces;
@@ -9,16 +11,19 @@ namespace CatalogAPI.Application.UseCases.Games.UpdateGame;
 public sealed class UpdateGameCommandHandler : ICommandHandler<UpdateGameCommand, bool>
 {
     private readonly IGameRepository _gameRepository;
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IOutbox _outbox;
+    private readonly ICatalogCacheService _catalogCacheService;
     private readonly ILogger<UpdateGameCommandHandler> _logger;
 
     public UpdateGameCommandHandler(
         IGameRepository gameRepository,
-        IUnitOfWork unitOfWork,
+        IOutbox outbox,
+        ICatalogCacheService catalogCacheService,
         ILogger<UpdateGameCommandHandler> logger)
     {
         _gameRepository = gameRepository;
-        _unitOfWork = unitOfWork;
+        _outbox = outbox;
+        _catalogCacheService = catalogCacheService;
         _logger = logger;
     }
 
@@ -58,11 +63,31 @@ public sealed class UpdateGameCommandHandler : ICommandHandler<UpdateGameCommand
         // Update game in repository
         await _gameRepository.UpdateAsync(game, cancellationToken);
 
-        // Save changes
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        var syncMessage = new SyncGameReadModelMessage(
+            game.Id,
+            TagsProvided: command.Game.Tags != null,
+            MetadataProvided: command.Game.Metadata != null,
+            Tags: command.Game.Tags,
+            Metadata: command.Game.Metadata);
+
+        await _outbox.PublishAsync(syncMessage, cancellationToken);
+        await _outbox.SaveChangesAndFlushMessagesAsync(cancellationToken);
+        await TryInvalidateCacheAsync(cancellationToken);
 
         _logger.LogInformation("Game updated successfully. GameId: {GameId}", command.GameId);
 
         return true;
+    }
+
+    private async Task TryInvalidateCacheAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _catalogCacheService.InvalidateCatalogAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Catalog cache invalidation failed after game update");
+        }
     }
 }
